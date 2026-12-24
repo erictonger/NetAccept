@@ -72,7 +72,9 @@ NetAccept 脱胎于一线网络交付 / CSM 的验收复盘实践，目标是解
 要求 Python 3.10+。
 
 ```bash
-git clone <your-repo-url> netaccept
+# HTTPS（无需账号配置，适合大多数用户）
+git clone https://github.com/erictonger/NetAccept.git netaccept
+# 或 SSH：git clone git@github.com:erictonger/NetAccept.git
 cd netaccept
 
 # 基础安装（仅依赖 PyYAML）
