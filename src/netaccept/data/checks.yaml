@@ -1,0 +1,974 @@
+version: v0.1
+count: 52
+description: 网络智能运维验收标准检查字典（52 项 / 9 分类）。来源：多份历史验收报告归一化。
+checks:
+- id: CUTOVER-001
+  category_l1: 割接准备
+  category_l2: 人员
+  title: 人员安排确认
+  purpose: 确保割接人员、职责和联系方式明确
+  applies_when: cutover_required = true
+  target: 项目团队
+  params: 负责人、现场联系人、业务联系人
+  method: 人工核对参与人员及职责
+  expected: 关键角色齐备
+  evidence_required: 人员清单/群组/值班表
+  mode: MANUAL
+  priority: P2
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页1
+- id: CUTOVER-002
+  category_l1: 割接准备
+  category_l2: 物料
+  title: 物料充足性检查
+  purpose: 避免割接因模块、光纤、跳线、电源等缺失中断
+  applies_when: cutover_required = true
+  target: 项目现场
+  params: 物料清单
+  method: 按BOM/实施方案人工核对
+  expected: 物料满足割接需求
+  evidence_required: 物料清单/现场照片
+  mode: MANUAL
+  priority: P2
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页1
+- id: CUTOVER-003
+  category_l1: 割接准备
+  category_l2: 线路
+  title: WAN/专线可用性与测速
+  purpose: 确认线路可用且带宽符合预期
+  applies_when: wan_count >= 1
+  target: WAN线路
+  params: 线路ID、运营商、带宽、测速目标
+  method: ping/测速/线路状态检查
+  expected: 线路UP且测速符合设计
+  evidence_required: 测速截图/CLI输出
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页1
+- id: CUTOVER-004
+  category_l1: 割接准备
+  category_l2: 配置备份
+  title: 出口防火墙配置备份
+  purpose: 保留割接前回退依据
+  applies_when: has_firewall = true AND migration = true
+  target: EFW
+  params: 设备、备份位置
+  method: 导出running config/配置备份
+  expected: 备份完成且可读取
+  evidence_required: 备份文件/版本号
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L0
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页1
+- id: CUTOVER-005
+  category_l1: 割接准备
+  category_l2: 配置备份
+  title: 互联网出口交换机配置备份
+  purpose: 保留割接前回退依据
+  applies_when: has_intsw = true AND migration = true
+  target: INTSW
+  params: 设备、备份位置
+  method: 导出running config
+  expected: 备份完成且可读取
+  evidence_required: 备份文件/版本号
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L0
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页1
+- id: CUTOVER-006
+  category_l1: 割接准备
+  category_l2: 配置备份
+  title: 核心交换机配置备份
+  purpose: 保留割接前回退依据
+  applies_when: has_csw = true AND migration = true
+  target: CSW
+  params: 设备、备份位置
+  method: 导出running config
+  expected: 备份完成且可读取
+  evidence_required: 备份文件/版本号
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L0
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页1
+- id: BASE-001
+  category_l1: 基础检查
+  category_l2: 物理
+  title: 链路与布线检查
+  purpose: 确保物理连接、端口与布线符合设计
+  applies_when: always
+  target: 全站设备
+  params: 拓扑、端口映射、线缆标签
+  method: 现场核对配线架/端口/跳线/光纤
+  expected: 连接正确，无漏接/反接
+  evidence_required: 现场照片/端口清单
+  mode: MANUAL
+  priority: P1
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 割接后核验；见于标准/复杂/轻量三类原型
+- id: BASE-002
+  category_l1: 基础检查
+  category_l2: 物理
+  title: 电源与接地检查
+  purpose: 确认供电冗余、PDU与接地符合要求
+  applies_when: datacenter_or_room = true
+  target: 机房/机柜
+  params: PDU、供电回路、接地要求
+  method: 现场核对PDU、电源、接地
+  expected: 供电与接地正常
+  evidence_required: 现场照片/记录
+  mode: MANUAL
+  priority: P2
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - standard
+  note: 割接后检查
+- id: BASE-003
+  category_l1: 基础检查
+  category_l2: 设备状态
+  title: 设备硬件/资源状态检查
+  purpose: 确认设备无硬件告警且资源正常
+  applies_when: device_count > 0
+  target: 所有网络设备
+  params: 设备列表、CPU/内存阈值
+  method: 平台/API/CLI读取硬件告警、CPU、内存、温度、风扇
+  expected: 无硬件告警；CPU/内存等在阈值内
+  evidence_required: 平台截图/CLI输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L0
+  collector: device_resources
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 割接后核验；见于标准与复杂原型
+- id: BASE-004
+  category_l1: 基础检查
+  category_l2: 管理面
+  title: 基本网络管理配置检查
+  purpose: 确认管理IP/掩码/网关等与设计一致
+  applies_when: device_count > 0
+  target: 交换机/防火墙
+  params: 管理IP、掩码、网关、VRF
+  method: API/CLI读取并与设计数据对比
+  expected: 关键管理配置与设计一致
+  evidence_required: 配置diff/CLI输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L0
+  collector: mgmt_config
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页2
+- id: BASE-005
+  category_l1: 基础检查
+  category_l2: 管理面
+  title: 设备GUI/管理面可访问
+  purpose: 确认管理入口可用
+  applies_when: has_gui_managed_device = true
+  target: 防火墙/控制器等
+  params: 管理地址、协议
+  method: HTTP(S)/TCP探测或人工登录
+  expected: 管理面可正常访问
+  evidence_required: 探测结果/截图
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L0
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页3
+- id: BASE-006
+  category_l1: 基础检查
+  category_l2: 可观测性
+  title: 时间与日志/监控上报检查
+  purpose: 确保NTP、Syslog、SNMP、AMON、NetFlow等数据可追溯
+  applies_when: observability_required = true
+  target: 全站设备/平台
+  params: NTP源、Syslog、SNMP、AMON、NetFlow开关
+  method: API/平台检查时钟同步与数据最近上报时间
+  expected: 时间同步正常；要求的数据源均有上报
+  evidence_required: 平台截图/查询结果
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L0
+  collector: observability
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 割接后日志核验；见于复杂原型
+- id: BASE-007
+  category_l1: 基础检查
+  category_l2: 配置基线
+  title: 配置与版本基线核查
+  purpose: 确认配置已下发且版本/变更记录符合设计
+  applies_when: baseline_required = true
+  target: 全站设备
+  params: 基线模板、版本、变更单
+  method: 配置拉取并与golden config/设计基线比对
+  expected: 关键配置一致；版本符合要求
+  evidence_required: diff报告/版本清单
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L0
+  collector: baseline
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 割接后检查
+- id: BASE-008
+  category_l1: 基础检查
+  category_l2: 现场证据
+  title: 机柜与设备安装照片留存
+  purpose: 保留物理实施验收证据
+  applies_when: rack_photo_required = true
+  target: 机柜/现场
+  params: 机柜列表、拍摄要求
+  method: 现场拍照并上传
+  expected: 照片覆盖关键机柜/设备
+  evidence_required: 照片
+  mode: MANUAL
+  priority: P2
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - lightweight
+  note: 页5
+- id: HA-FW-001
+  category_l1: 高可用
+  category_l2: 防火墙HA
+  title: 出口防火墙HA状态与同步
+  purpose: 确认主备、心跳、配置/会话同步正常
+  applies_when: has_firewall = true AND firewall_ha = true
+  target: EFW
+  params: HA模式、心跳接口
+  method: API/CLI检查HA状态、心跳、配置同步、会话同步
+  expected: HA健康、心跳UP、配置同步正常
+  evidence_required: CLI/API结果
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L1
+  collector: ha_firewall
+  note: 出口防火墙 HA 核验；见于标准/复杂/轻量原型
+- id: HA-FW-002
+  category_l1: 高可用
+  category_l2: 防火墙HA
+  title: 出口防火墙主备切换测试
+  purpose: 验证防火墙故障切换时业务连续性
+  applies_when: has_firewall = true AND firewall_ha = true AND failover_test_required = true
+  target: EFW
+  params: 测试业务、可接受丢包/中断阈值
+  method: 人工触发断电/切换；工具持续探测业务
+  expected: 业务中断在阈值内
+  evidence_required: 探测结果/截图/测试记录
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  note: 高可用核验；见于标准与复杂原型
+- id: HA-CSW-001
+  category_l1: 高可用
+  category_l2: 核心交换
+  title: 核心交换机堆叠/MLAG状态
+  purpose: 确认堆叠/MLAG成员、PeerLink、MAD/DAD等正常
+  applies_when: csw_redundancy != none
+  target: CSW
+  params: 冗余模式、成员列表
+  method: API/CLI检查stack/MLAG状态
+  expected: 成员、PeerLink、MAD/DAD正常
+  evidence_required: CLI输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L1
+  collector: ha_switch
+  note: 高可用
+- id: HA-CSW-002
+  category_l1: 高可用
+  category_l2: 核心交换
+  title: 核心交换机故障切换测试
+  purpose: 验证核心设备故障时业务连续性
+  applies_when: csw_redundancy != none AND failover_test_required = true
+  target: CSW
+  params: 测试业务、丢包阈值
+  method: 人工断电/摘除成员，工具持续ping/业务探测
+  expected: 通常丢包1~3个或项目定义阈值
+  evidence_required: 探测结果/测试记录
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  note: 高可用切换；见于标准与复杂原型
+- id: HA-DSW-001
+  category_l1: 高可用
+  category_l2: 汇聚交换
+  title: 汇聚交换机堆叠/MLAG状态
+  purpose: 确认汇聚冗余状态正常
+  applies_when: dsw_redundancy != none
+  target: DSW
+  params: 冗余模式、成员列表
+  method: API/CLI检查stack/MLAG
+  expected: 状态正常
+  evidence_required: CLI输出
+  mode: AUTO
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  collector: ha_switch
+  note: 高可用
+- id: HA-DSW-002
+  category_l1: 高可用
+  category_l2: 汇聚交换
+  title: 汇聚交换机故障切换测试
+  purpose: 验证汇聚故障切换
+  applies_when: dsw_redundancy != none AND failover_test_required = true
+  target: DSW
+  params: 测试业务、阈值
+  method: 人工故障注入+自动探测
+  expected: 中断在阈值内
+  evidence_required: 测试记录
+  mode: SEMI
+  priority: P2
+  standard_status: 已纳入
+  layer: L1
+  note: 高可用
+- id: HA-INTSW-001
+  category_l1: 高可用
+  category_l2: 互联网交换
+  title: 互联网交换机堆叠/MLAG状态
+  purpose: 确认互联网出口交换冗余正常
+  applies_when: intsw_redundancy != none
+  target: INTSW
+  params: 冗余模式
+  method: API/CLI检查
+  expected: 状态正常
+  evidence_required: CLI输出
+  mode: AUTO
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  collector: ha_switch
+  note: 高可用
+- id: HA-INTSW-002
+  category_l1: 高可用
+  category_l2: 互联网交换
+  title: 互联网交换机故障切换测试
+  purpose: 验证出口交换故障时业务连续
+  applies_when: intsw_redundancy != none AND failover_test_required = true
+  target: INTSW
+  params: 测试业务、阈值
+  method: 人工故障注入+探测
+  expected: 中断在阈值内
+  evidence_required: 测试记录
+  mode: SEMI
+  priority: P2
+  standard_status: 已纳入
+  layer: L1
+  note: 高可用
+- id: HA-LINK-001
+  category_l1: 高可用
+  category_l2: 链路
+  title: 关键上联/核心链路故障切换
+  purpose: 验证链路失效时流量自动收敛
+  applies_when: redundant_link = true AND failover_test_required = true
+  target: 上联/核心链路
+  params: 链路列表、测试业务
+  method: 人工down链路；持续ping/流量探测
+  expected: 业务自动切换，无长时间中断
+  evidence_required: 测试记录/探测数据
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  note: 高可用
+- id: FW-001
+  category_l1: 安全与路由
+  category_l2: 日志
+  title: 防火墙系统日志功能检查
+  purpose: 确认安全设备日志记录正常
+  applies_when: has_firewall = true
+  target: EFW
+  params: 日志要求
+  method: 平台/API/CLI查看最近日志
+  expected: 日志持续产生且时间正确
+  evidence_required: 日志截图/查询结果
+  mode: AUTO
+  priority: P1
+  standard_status: 已纳入
+  layer: L0
+  collector: fw_logging
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 页3
+- id: FW-002
+  category_l1: 安全与路由
+  category_l2: 策略
+  title: 安全策略与NAT规则生效检查
+  purpose: 确认关键安全策略/NAT与设计一致并有预期命中
+  applies_when: has_firewall = true
+  target: EFW
+  params: 策略ID、NAT规则、期望命中流
+  method: API/CLI拉取策略/会话/命中计数并比对
+  expected: 规则存在、状态正确、预期流量命中
+  evidence_required: 策略截图/CLI输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  collector: fw_policy
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页3
+- id: FW-003
+  category_l1: 安全与路由
+  category_l2: 路由
+  title: 防火墙静态/动态路由检查
+  purpose: 确认路由表与设计/邻居状态符合预期
+  applies_when: has_firewall = true
+  target: EFW
+  params: 关键前缀、协议、下一跳
+  method: API/CLI读取routing table/邻居
+  expected: 关键路由存在且下一跳正确
+  evidence_required: CLI输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  collector: fw_routes
+  seen_in_archetypes:
+  - cross_border
+  - lightweight
+  note: 页3
+- id: FW-004
+  category_l1: 安全与路由
+  category_l2: VPN
+  title: VPN/IPSec建立状态检查
+  purpose: 确认VPN隧道建立并可用
+  applies_when: has_vpn = true
+  target: EFW/CPE
+  params: 隧道列表、peer、期望数量
+  method: API/CLI检查phase1/phase2/tunnel状态
+  expected: 期望隧道全部UP
+  evidence_required: CLI/API结果
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  collector: ipsec_tunnels
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  note: 页4
+- id: FW-005
+  category_l1: 安全与路由
+  category_l2: SD-WAN
+  title: 防火墙SD-WAN规则检查
+  purpose: 确认SD-WAN规则、成员与策略符合设计
+  applies_when: has_sdwan = true AND sdwan_on_firewall = true
+  target: EFW
+  params: 规则、成员、SLA、优先级
+  method: API/CLI拉取SD-WAN规则与状态
+  expected: 规则与设计一致，成员可用
+  evidence_required: 规则截图/CLI输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  collector: sdwan_rules
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 高可用切换；见于复杂与轻量原型
+- id: WLAN-001
+  category_l1: 无线
+  category_l2: SSID
+  title: SSID连通性与入网验证
+  purpose: 验证SSID可发现、认证、DHCP与网关访问
+  applies_when: has_wlan = true AND ssid_count > 0
+  target: 无线终端/SSID
+  params: area、ssid、认证方式、网关
+  method: 终端连接SSID→认证→获取IP→访问网关
+  expected: 认证成功、DHCP成功、网关可达
+  evidence_required: 终端日志/截图/测试记录
+  mode: SEMI
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 无线核验；见于标准/复杂/轻量原型
+- id: WLAN-002
+  category_l1: 无线
+  category_l2: 信号
+  title: RSSI检查
+  purpose: 验证关键区域无线信号质量
+  applies_when: has_wlan = true AND rssi_test_required = true
+  target: 无线终端/区域
+  params: area、rssi_threshold
+  method: 终端/Survey工具读取RSSI
+  expected: RSSI高于项目阈值（PH示例>-60dBm）
+  evidence_required: Survey/终端截图
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  seen_in_archetypes:
+  - standard
+  note: 无线测试
+- id: WLAN-003
+  category_l1: 无线
+  category_l2: 漫游
+  title: 无线漫游与时延测试
+  purpose: 验证跨AP/区域漫游平滑
+  applies_when: has_wlan = true AND roaming_required = true
+  target: 无线终端/区域
+  params: 测试路径、允许中断阈值
+  method: 移动终端并持续ping/业务探测
+  expected: 业务不中断或中断在阈值内
+  evidence_required: 终端日志/测试记录
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - standard
+  - lightweight
+  note: 无线核验；见于标准与轻量原型
+- id: WLAN-004
+  category_l1: 无线
+  category_l2: 覆盖
+  title: 无线热力图检查/报告留存
+  purpose: 验证覆盖设计结果并留存证据
+  applies_when: has_wlan = true AND heatmap_required = true
+  target: 站点/楼层
+  params: 热力图文件、覆盖阈值
+  method: 人工查看Survey/热力图报告
+  expected: 关键区域覆盖符合项目标准
+  evidence_required: 热力图PDF
+  mode: MANUAL
+  priority: P2
+  standard_status: 已纳入
+  layer: L4
+  seen_in_archetypes:
+  - lightweight
+  note: 页5
+- id: SDWAN-001
+  category_l1: SD-WAN
+  category_l2: 多WAN
+  title: 多WAN线路切换
+  purpose: 验证主链路故障后流量切到备用线路
+  applies_when: has_sdwan = true AND wan_count >= 2
+  target: WAN/EFW/CPE
+  params: 主备线路、SLA、业务探测目标
+  method: 人工断开主线；自动持续探测/查询选路
+  expected: 流量切换到备用线路且业务可用
+  evidence_required: 探测数据/规则状态
+  mode: SEMI
+  priority: P0
+  standard_status: 已纳入
+  layer: L1
+  seen_in_archetypes:
+  - standard
+  note: SD-WAN测试
+- id: SDWAN-002
+  category_l1: SD-WAN
+  category_l2: 隧道
+  title: Hub/Spoke隧道连通性
+  purpose: 验证隧道可达和路由正常
+  applies_when: has_sdwan = true
+  target: CPE/EFW
+  params: tunnel peers、endpoint、关键路由
+  method: API/CLI隧道状态+ping/traceroute
+  expected: 隧道UP、路由正常、端点可达
+  evidence_required: CLI/探测结果
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L1
+  collector: sdwan_tunnels
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  note: SD-WAN测试
+- id: SDWAN-003
+  category_l1: SD-WAN
+  category_l2: SLA
+  title: SLA与路径策略匹配
+  purpose: 验证丢包/抖动/时延变化时按策略选路
+  applies_when: has_sdwan = true AND sla_policy_required = true
+  target: SD-WAN
+  params: SLA阈值、策略、业务流
+  method: 注入或等待质量变化；查询SLA和实际选路
+  expected: 路径选择符合配置策略
+  evidence_required: SLA/选路记录
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  seen_in_archetypes:
+  - standard
+  note: SD-WAN测试
+- id: SDWAN-004
+  category_l1: SD-WAN
+  category_l2: Spoke互访
+  title: Spoke互访验证
+  purpose: 验证多个Spoke之间按设计可达/隔离
+  applies_when: has_sdwan = true AND spoke_count >= 2 AND spoke_interconnect_required = true
+  target: Spoke站点
+  params: 源spoke、目的spoke、协议
+  method: 端到端ping/业务测试
+  expected: 按设计可达或隔离
+  evidence_required: 探测结果
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L1
+  seen_in_archetypes: []
+  note: 高可用冗余检查表
+- id: DNS-001
+  category_l1: DNS
+  category_l2: 准备
+  title: DNS验收工具/依赖准备
+  purpose: 确保DNS验收环境具备traceroute/dnsutils等工具
+  applies_when: dns_test_required = true
+  target: 测试终端
+  params: 依赖包、脚本版本
+  method: 检查工具是否存在/安装
+  expected: 依赖可用
+  evidence_required: 命令输出
+  mode: AUTO
+  priority: P2
+  standard_status: 已纳入
+  layer: L2
+  collector: dns_tool
+  seen_in_archetypes:
+  - standard
+  note: DNS测试
+- id: DNS-002
+  category_l1: DNS
+  category_l2: 配置
+  title: DNS服务器列表参数化
+  purpose: 按客户实际DNS服务器生成测试输入
+  applies_when: dns_test_required = true
+  target: 测试终端
+  params: dns_servers[]
+  method: 将站点画像中的DNS写入测试配置
+  expected: DNS列表与项目实际一致
+  evidence_required: 生成配置/参数记录
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  collector: dns_config
+  seen_in_archetypes:
+  - standard
+  note: DNS测试
+- id: DNS-003
+  category_l1: DNS
+  category_l2: 解析
+  title: 多上游DNS解析验证
+  purpose: 验证多个DNS均可解析并输出结果
+  applies_when: dns_test_required = true AND dns_server_count > 0
+  target: DNS服务器
+  params: dns_servers、domain_list
+  method: dig/nslookup逐个查询并聚合结果
+  expected: 解析成功，结果符合预期
+  evidence_required: 脚本输出
+  mode: AUTO
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  collector: dns_resolution
+  seen_in_archetypes:
+  - standard
+  note: DNS测试
+- id: DNS-004
+  category_l1: DNS
+  category_l2: 连通
+  title: 解析IP连通性
+  purpose: 验证解析到的目标IP可达
+  applies_when: dns_test_required = true AND ping_required = true
+  target: 测试终端
+  params: 解析结果IP、ping阈值
+  method: ping目标IP
+  expected: 可达且延迟合理
+  evidence_required: ping输出
+  mode: AUTO
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  collector: dns_connectivity
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  note: DNS测试
+- id: DNS-005
+  category_l1: DNS
+  category_l2: 路径
+  title: Traceroute路径验证
+  purpose: 验证DNS解析后的出网/出海路径符合预期
+  applies_when: dns_test_required = true AND path_validation_required = true
+  target: 测试终端
+  params: 目标IP、期望区域/节点
+  method: traceroute
+  expected: 路径无异常绕路，符合项目预期
+  evidence_required: traceroute输出
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  note: DNS 与跨境业务流核验；见于标准与复杂原型
+- id: DNS-006
+  category_l1: DNS
+  category_l2: 地理
+  title: GEO IP归属验证
+  purpose: 验证解析IP归属区域符合预期
+  applies_when: dns_test_required = true AND geoip_required = true
+  target: 测试终端/外部服务
+  params: 目标IP、期望区域
+  method: 调用GeoIP服务/本地库
+  expected: 归属区域与预期一致
+  evidence_required: 查询结果
+  mode: AUTO
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  collector: geoip
+  seen_in_archetypes:
+  - standard
+  note: DNS测试
+- id: DNS-007
+  category_l1: DNS
+  category_l2: 证据
+  title: DNS测试结果留存
+  purpose: 确保验收证据可追溯
+  applies_when: dns_test_required = true
+  target: 测试终端
+  params: 输出路径、文件名规范
+  method: 保存脚本输出/报告
+  expected: 结果文件完整可追溯
+  evidence_required: 结果文件
+  mode: AUTO
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  collector: dns_evidence
+  seen_in_archetypes:
+  - standard
+  note: DNS测试
+- id: ACCESS-001
+  category_l1: 接入控制
+  category_l2: 有线802.1X
+  title: 有线dot1x认证验证
+  purpose: 验证终端通过有线802.1X正常认证并获得网络权限
+  applies_when: wired_dot1x = true
+  target: 有线终端/交换机/认证平台
+  params: 测试账号/终端、VLAN、认证策略
+  method: 接入端口并观察认证会话/终端网络
+  expected: 认证成功、授权VLAN/策略符合设计
+  evidence_required: 认证会话/终端信息
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  seen_in_archetypes:
+  - cross_border
+  note: 页7
+- id: ACCESS-002
+  category_l1: 接入控制
+  category_l2: Guest
+  title: Guest网络公网DNS与内网隔离
+  purpose: 验证Guest仅访问允许资源且不能访问内网
+  applies_when: guest_network = true
+  target: Guest终端/策略
+  params: Guest VLAN、内网CIDR、DNS、外网目标
+  method: 连接Guest→解析DNS→访问公网→探测内网
+  expected: 公网/DNS正常；内网按设计拒绝
+  evidence_required: 终端输出/策略命中
+  mode: SEMI
+  priority: P0
+  standard_status: 已纳入
+  layer: L2
+  seen_in_archetypes:
+  - cross_border
+  note: 页7
+- id: ACCESS-003
+  category_l1: 接入控制
+  category_l2: SNAT/翻墙
+  title: SNAT/特定出口策略命中验证
+  purpose: 确认特定业务流命中预期SNAT/出口策略
+  applies_when: special_egress_policy = true
+  target: EFW/客户端
+  params: 源/目的/策略ID/期望出口
+  method: 产生测试流量并检查策略/会话命中
+  expected: 流量命中预期策略与出口
+  evidence_required: 会话/策略命中截图
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L2
+  seen_in_archetypes:
+  - cross_border
+  note: 页7
+- id: BIZ-001
+  category_l1: 业务测试
+  category_l2: 基础互联网
+  title: 外网访问验证
+  purpose: 确认用户可访问外部网站/云服务
+  applies_when: internet_access_required = true
+  target: 业务终端
+  params: 测试URL/目标、带宽要求
+  method: HTTP/ping/测速
+  expected: 访问正常，带宽满足预期
+  evidence_required: 终端输出/截图
+  mode: SEMI
+  priority: P0
+  standard_status: 已纳入
+  layer: L3
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  note: 业务测试
+- id: BIZ-002
+  category_l1: 业务测试
+  category_l2: 关键应用
+  title: 关键业务访问验证
+  purpose: 验证核心业务系统可访问并完成基础操作
+  applies_when: critical_application_count > 0
+  target: 业务终端/应用
+  params: 应用列表、测试账号/操作
+  method: 业务方/工程师执行基础操作
+  expected: 系统访问和基础操作正常
+  evidence_required: 业务截图/确认记录
+  mode: MANUAL
+  priority: P1
+  standard_status: 已纳入
+  layer: L3
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 业务测试
+- id: BIZ-003
+  category_l1: 业务测试
+  category_l2: 端到端
+  title: 业务链路回归
+  purpose: 验证关键依赖链路端到端稳定
+  applies_when: business_flow_count > 0
+  target: 业务终端/网络路径
+  params: 业务流、端口、SLA
+  method: 发起端到端请求并记录时延/成功率
+  expected: 请求成功、时延稳定
+  evidence_required: 探测/业务日志
+  mode: SEMI
+  priority: P0
+  standard_status: 已纳入
+  layer: L3
+  seen_in_archetypes:
+  - standard
+  - cross_border
+  - lightweight
+  note: 业务测试
+- id: BIZ-004
+  category_l1: 业务测试
+  category_l2: 参数化业务流
+  title: Business Flow Test
+  purpose: 以统一模型承载客户特有流量：如北京→北美、VPN→国内、DMZ→USA/SG/LAN
+  applies_when: business_flow_count > 0
+  target: Source→Destination
+  params: source、destination、protocol、expected_path、expected_policy、expected_result
+  method: 按流定义执行ping/traceroute/curl/端口探测/策略命中检查
+  expected: 流量结果、路径与策略符合定义
+  evidence_required: 命令输出/策略命中/截图
+  mode: SEMI
+  priority: P0
+  standard_status: 已纳入
+  layer: L3
+  seen_in_archetypes: []
+  note: 页5-6
+- id: BIZ-005
+  category_l1: 业务测试
+  category_l2: 限速
+  title: 带宽/限速策略验证
+  purpose: 验证限速策略对目标流量生效
+  applies_when: rate_limit_required = true
+  target: 终端/网络策略
+  params: 源/目的、期望带宽、策略ID
+  method: iperf/测速产生流量并检查实际速率/策略命中
+  expected: 实际带宽在允许误差内
+  evidence_required: 测速结果/策略截图
+  mode: SEMI
+  priority: P1
+  standard_status: 已纳入
+  layer: L3
+  seen_in_archetypes:
+  - cross_border
+  note: 页6
+- id: BIZ-006
+  category_l1: 业务测试
+  category_l2: 远程接入
+  title: 远程接入 / 零信任映射验证
+  purpose: 验证不同运营商/入口映射状态和可用性
+  applies_when: remote_access_mapping_required = true
+  target: 远程接入 / 零信任网关
+  params: 运营商、映射地址、期望状态
+  method: 平台/API/终端连接验证
+  expected: 映射状态正常且可访问
+  evidence_required: 平台截图/连接记录
+  mode: SEMI
+  priority: P2
+  standard_status: 已纳入
+  layer: L3
+  seen_in_archetypes:
+  - cross_border
+  note: 页6

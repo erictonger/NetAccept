@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netaccept"
+version = "0.2.0"
+description = "网络建设后验收的标准化与自动化框架：检查字典 + 站点画像 + 生成规则 + 分级执行 + 证据报告"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "NetAccept Contributors" }]
+keywords = ["network", "acceptance", "sla", "check", "automation", "sd-wan", "ipsec", "health-check"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: System :: Networking",
+]
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+ssh = ["netmiko>=4.2"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+netaccept = "netaccept.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/your-org/netaccept"
+Documentation = "https://github.com/your-org/netaccept#readme"
+Issues = "https://github.com/your-org/netaccept/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+netaccept = ["data/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

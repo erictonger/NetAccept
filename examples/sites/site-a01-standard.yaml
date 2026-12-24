@@ -1,0 +1,94 @@
+# 示例站点 A01：标准双出口 + 防火墙 HA + 无线 + SD-WAN（标准型原型）
+# 所有名称 / 网段 / 设备均为虚构示例。
+site_code: Site-A01
+tenant_name: Customer-A
+region: CN-East
+project_archetype: standard
+
+lan_cidrs: ["10.10.0.0/16", "10.20.0.0/16"]
+
+device_inventory:
+  - {role: EFW, name: EFW-01, ip: 10.0.0.1, count: 2, ha: true}
+  - {role: CSW, name: CSW-01, ip: 10.0.0.2, count: 2, redundancy: mlag}
+  - {role: DSW, name: DSW-01, ip: 10.0.0.3, count: 2, redundancy: stack}
+  - {role: ASW, name: ASW, count: 12}
+  - {role: AC, name: WLC-01, ip: 10.0.0.4, count: 1}
+
+wan_count: 2
+wan_links:
+  - {id: WAN1, isp: ISP-1, bandwidth_mbps: 500, role: primary}
+  - {id: WAN2, isp: ISP-2, bandwidth_mbps: 500, role: backup}
+
+has_firewall: true
+firewall_ha: true
+has_intsw: true
+csw_redundancy: mlag
+dsw_redundancy: stack
+intsw_redundancy: stack
+redundant_link: true
+failover_test_required: true
+observability_required: true
+baseline_required: true
+cutover_required: true
+migration: true
+
+has_wlan: true
+wireless_areas: ["B1F", "F1", "F2", "F3", "F4"]
+ssids:
+  - {name: STAFF, auth: "802.1X", gateway: 10.10.0.1, vlan: 110}
+  - {name: GUEST, auth: portal, gateway: 10.20.0.1, vlan: 210}
+rssi_test_required: true
+rssi_threshold_dbm: -60
+roaming_required: true
+heatmap_required: true
+
+has_sdwan: true
+sdwan_on_firewall: true
+spoke_count: 1
+spoke_interconnect_required: false
+sla_policy_required: true
+has_vpn: true
+tunnels:
+  - {name: IPSec-Hub-01, peer: 203.0.113.10, type: IPSec}
+  - {name: IPSec-Hub-02, peer: 203.0.113.11, type: IPSec}
+  - {name: SDW-TUN-01, peer: 198.51.100.21, type: SD-WAN}
+  - {name: SDW-TUN-02, peer: 198.51.100.22, type: SD-WAN}
+  - {name: SDW-TUN-03, peer: 198.51.100.23, type: SD-WAN}
+  - {name: SDW-TUN-04, peer: 198.51.100.24, type: SD-WAN}
+
+dns_test_required: true
+dns_servers: ["1.1.1.1", "8.8.8.8"]
+domain_list: ["example.com", "intra.example"]
+path_validation_required: true
+geoip_required: true
+ping_required: true
+
+wired_dot1x: true
+guest_network: true
+special_egress_policy: false
+internet_access_required: true
+
+critical_applications:
+  - {name: ERP, url: "https://erp.example.internal"}
+  - {name: OA, url: "https://oa.example.internal"}
+
+business_flows:
+  - flow_id: BF-OFFICE-TO-DC
+    source: office-cn
+    destination: dc-local
+    protocol: "tcp/443"
+    expected_path: [egress-cn, core, dc-local]
+    expected_policy: allow
+    expected_result: {success_rate_gte: 0.999, rtt_ms_lte: 50}
+
+rate_limit_required: false
+remote_access_mapping_required: true
+rack_photo_required: true
+racks:
+  - {name: RACK-A01-01, room: 主机房}
+  - {name: RACK-A01-02, room: 主机房}
+
+# 仅用于离线演示 / 测试的故障注入；真实连接器忽略该段。
+simulate:
+  faults:
+    - "weak_ap:AP-23@F2"

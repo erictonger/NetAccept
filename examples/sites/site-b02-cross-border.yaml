@@ -1,0 +1,111 @@
+# 示例站点 B02：跨境复杂型 —— 多业务流 / 有线 802.1X / Guest 隔离 / 特殊出口 / 限速
+# 所有名称、网段均为虚构示例。
+site_code: Site-B02
+tenant_name: Customer-B
+region: Cross-Border
+project_archetype: cross_border
+
+lan_cidrs: ["10.30.0.0/16", "172.16.0.0/12"]
+
+device_inventory:
+  - {role: EFW, name: EFW-01, ip: 10.30.0.1, count: 2, ha: true}
+  - {role: CSW, name: CSW-01, ip: 10.30.0.2, count: 2, redundancy: mlag}
+  - {role: ASW, name: ASW, count: 24}
+
+wan_count: 3
+wan_links:
+  - {id: WAN1, isp: ISP-CN, bandwidth_mbps: 1000, role: primary}
+  - {id: WAN2, isp: ISP-IEPL, bandwidth_mbps: 200, role: primary}
+  - {id: WAN3, isp: ISP-BK, bandwidth_mbps: 500, role: backup}
+
+has_firewall: true
+firewall_ha: true
+has_intsw: true
+csw_redundancy: mlag
+dsw_redundancy: none
+intsw_redundancy: stack
+redundant_link: true
+failover_test_required: true
+observability_required: true
+baseline_required: true
+cutover_required: true
+migration: true
+
+has_wlan: true
+wireless_areas: ["Office-CN", "Office-US", "Meeting"]
+ssids:
+  - {name: CORP, auth: "802.1X", gateway: 10.31.0.1, vlan: 310}
+  - {name: GUEST, auth: portal, gateway: 10.32.0.1, vlan: 320}
+rssi_test_required: true
+rssi_threshold_dbm: -65
+roaming_required: true
+heatmap_required: true
+
+has_sdwan: true
+sdwan_on_firewall: true   # SD-WAN 叠加在出口防火墙之上，故 FW-005 适用
+spoke_count: 3
+spoke_interconnect_required: true
+spoke_sites: ["spoke-cn", "spoke-us", "spoke-sg"]
+sla_policy_required: true
+has_vpn: true
+tunnels:
+  - {name: CN-HUB, peer: 198.51.100.1, type: IPSec}
+  - {name: US-HUB, peer: 198.51.100.2, type: IPSec}
+  - {name: SG-HUB, peer: 198.51.100.3, type: SD-WAN}
+
+dns_test_required: true
+dns_servers: ["1.1.1.1", "9.9.9.9"]
+domain_list: ["global.example"]
+path_validation_required: true
+geoip_required: true
+ping_required: true
+
+wired_dot1x: true
+dot1x_ports:
+  - {port: Gi1/0/1, auth: "802.1X"}
+  - {port: Gi1/0/2, auth: "MAB"}
+guest_network: true
+special_egress_policy: true
+egress_policies:
+  - {id: EGRESS-CN-OVERSEAS, source: office-cn, destination: dc-overseas, policy: allow}
+  - {id: SNAT-DMZ, source: dmz, destination: internet, policy: snat}
+internet_access_required: true
+
+critical_applications:
+  - {name: CrossBorder-ERP, url: "https://erp.global.example"}
+
+business_flows:
+  - flow_id: BF-CROSS-REGION-01
+    source: office-cn
+    destination: dc-overseas
+    protocol: "tcp/443"
+    expected_path: [egress-cn, ipsec-hub, dc-overseas]
+    expected_policy: allow
+    expected_result: {success_rate_gte: 0.999, rtt_ms_lte: 200}
+  - flow_id: BF-DMZ-TO-SERVICE
+    source: dmz
+    destination: app-service
+    protocol: "tcp/8443"
+    expected_path: [efw, dmz-switch, app-service]
+    expected_policy: allow
+    expected_result: {success_rate_gte: 0.995, rtt_ms_lte: 30}
+  - flow_id: BF-VPN-TO-INTRANET
+    source: remote-user
+    destination: intranet
+    protocol: "tcp/3389"
+    expected_path: [vpn-gw, efw, core, intranet]
+    expected_policy: allow
+    expected_result: {success_rate_gte: 0.99, rtt_ms_lte: 120}
+
+rate_limit_required: true
+rate_policies:
+  - {id: RATE-GUEST, target: guest-vlan, rate_mbps: 20}
+remote_access_mapping_required: true
+rack_photo_required: true
+racks:
+  - {name: RACK-B02-01, room: 上海机房}
+  - {name: RACK-B02-02, room: 上海机房}
+  - {name: RACK-B02-03, room: 北美机房}
+
+simulate:
+  faults: []

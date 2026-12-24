@@ -1,0 +1,89 @@
+# 示例站点 C03：轻量新建型 —— 单出口防火墙（无 HA）/ 核心堆叠 / 单区域无线 / 单条业务流
+# 画像口径对齐历史原型“轻量新建”：割接资料与基础基线齐备，DNS/有线接入/多 spoke 等不适用。
+# 所有名称、网段均为虚构示例。
+site_code: Site-C03
+tenant_name: Customer-C
+region: CN-East
+project_archetype: lightweight
+
+lan_cidrs: ["10.40.0.0/24"]
+
+device_inventory:
+  - {role: EFW, name: EFW-01, ip: 10.40.0.1, count: 1}
+  - {role: CSW, name: CSW-01, ip: 10.40.0.2, count: 2, redundancy: stack}
+  - {role: INTSW, name: INTSW-01, ip: 10.40.0.3, count: 1}
+  - {role: ASW, name: ASW-01, count: 2}
+
+wan_count: 2
+wan_links:
+  - {id: WAN1, isp: ISP-LOCAL, bandwidth_mbps: 200, role: primary}
+  - {id: WAN2, isp: ISP-BACKUP, bandwidth_mbps: 100, role: backup}
+
+# 轻量站点有单台出口防火墙，但不做防火墙 HA；互联网交换机单机
+has_firewall: true
+firewall_ha: false
+has_intsw: true
+csw_redundancy: stack
+dsw_redundancy: none
+intsw_redundancy: none
+redundant_link: false
+failover_test_required: true
+observability_required: true
+baseline_required: true
+cutover_required: true
+migration: true
+
+has_wlan: true
+wireless_areas: ["Office"]
+ssids:
+  - {name: STAFF, auth: "802.1X", gateway: 10.40.0.1, vlan: 40}
+rssi_test_required: false
+rssi_threshold_dbm: -65
+roaming_required: true
+roaming_paths:
+  - {name: 工位区->会议室, source: Office-Desk, destination: Office-Meeting}
+heatmap_required: true
+
+# 轻量 SD-WAN：双 WAN 上的单 Hub 隧道，无多 spoke 互访
+has_sdwan: true
+sdwan_on_firewall: true
+spoke_count: 1
+spoke_interconnect_required: false
+sla_policy_required: false
+has_vpn: false
+tunnels:
+  - {name: HUB-MAIN, peer: 198.51.100.10, type: SD-WAN}
+
+# 历史轻量原型未把 DNS 全链路单列为验收项
+dns_test_required: false
+dns_servers: ["223.5.5.5"]
+domain_list: ["example.com"]
+path_validation_required: false
+geoip_required: false
+ping_required: true
+
+wired_dot1x: false
+guest_network: false
+special_egress_policy: false
+internet_access_required: true
+
+critical_applications:
+  - {name: 办公OA, url: "https://oa.example.com"}
+
+business_flows:
+  - flow_id: BF-OA-TO-DC
+    source: office
+    destination: dc-main
+    protocol: "tcp/443"
+    expected_path: [efw, csw, dc-main]
+    expected_policy: allow
+    expected_result: {success_rate_gte: 0.99, rtt_ms_lte: 80}
+
+rate_limit_required: false
+remote_access_mapping_required: false
+rack_photo_required: true
+racks:
+  - {name: RACK-C03-01, room: 弱电间}
+
+simulate:
+  faults: []

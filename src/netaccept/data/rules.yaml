@@ -1,0 +1,389 @@
+version: v0.2
+description: >-
+  验收清单生成规则。origin=core-v0.1 的 21 条规则忠实来自《验收清单生成规则 v0.1》；
+  origin=extended 为社区补齐规则，用于让 52 项字典全部有明确的适用/ N/A 归属。
+  when 为可执行表达式（安全求值，仅允许画像字段与比较/布尔运算）。
+rules:
+  # ============ 基础基线 ============
+  - id: RULE-BASE
+    title: 基础设备检查
+    origin: core-v0.1
+    priority: P0
+    source_condition: device_count > 0 → BASE-003, BASE-004，按设备逐台或按角色聚合
+    when: "device_count > 0"
+    na_reason: 站点设备清单为空，无在册网络设备
+    checks:
+      - {id: BASE-003, expand: role}
+      - {id: BASE-004, expand: role}
+
+  - id: RULE-BASE-MGMT
+    title: 设备管理面可访问
+    origin: extended
+    priority: P1
+    source_condition: device_count > 0 → BASE-005
+    when: "device_count > 0"
+    na_reason: 站点无在册设备
+    checks:
+      - {id: BASE-005, expand: role}
+
+  - id: RULE-OBSERVABILITY
+    title: 时间与日志监控上报
+    origin: extended
+    priority: P0
+    source_condition: observability_required = true → BASE-006
+    when: "observability_required == true"
+    na_reason: 画像未要求监控/日志上报
+    checks:
+      - {id: BASE-006, expand: single}
+
+  - id: RULE-BASELINE
+    title: 配置与版本基线核查
+    origin: extended
+    priority: P0
+    source_condition: baseline_required = true → BASE-007
+    when: "baseline_required == true"
+    na_reason: 画像未要求配置基线核查
+    checks:
+      - {id: BASE-007, expand: single}
+
+  - id: RULE-BASE-PHYSICAL
+    title: 链路与布线检查
+    origin: extended
+    priority: P1
+    source_condition: device_count > 0 → BASE-001（物理项始终需要现场核查）
+    when: "device_count > 0"
+    na_reason: 站点无在册设备
+    checks:
+      - {id: BASE-001, expand: cabinet}
+
+  - id: RULE-BASE-POWER
+    title: 电源与接地检查
+    origin: extended
+    priority: P2
+    source_condition: device_count > 0 → BASE-002
+    when: "device_count > 0"
+    na_reason: 站点无在册设备
+    checks:
+      - {id: BASE-002, expand: cabinet}
+
+  - id: RULE-RACK
+    title: 机柜与设备安装照片
+    origin: core-v0.1
+    priority: P2
+    source_condition: rack_photo_required = true → BASE-008，按机柜/机房实例化
+    when: "rack_photo_required == true"
+    na_reason: 画像未要求机柜照片留存
+    checks:
+      - {id: BASE-008, expand: cabinet}
+
+  # ============ 防火墙与高可用 ============
+  - id: RULE-FW
+    title: 出口防火墙能力检查
+    origin: core-v0.1
+    priority: P0
+    source_condition: has_firewall = true → FW-001~005；false → 全部 N/A
+    when: "has_firewall == true"
+    na_reason: 站点无出口防火墙（has_firewall=false），FW-001~005 不适用
+    checks:
+      - {id: FW-001, expand: single}
+      - {id: FW-002, expand: single}
+      - {id: FW-003, expand: single}
+      - {id: FW-004, expand: single, when: "has_vpn == true"}
+      - {id: FW-005, expand: single, when: "has_sdwan == true and sdwan_on_firewall == true"}
+
+  - id: RULE-FW-HA
+    title: 出口防火墙 HA 与切换
+    origin: core-v0.1
+    priority: P0
+    source_condition: has_firewall=true AND firewall_ha=true → HA-FW-001；failover_test_required 再生成 HA-FW-002
+    when: "has_firewall == true and firewall_ha == true"
+    na_reason: 无防火墙或防火墙未部署 HA，HA-FW-001/002 不适用
+    checks:
+      - {id: HA-FW-001, expand: single}
+      - {id: HA-FW-002, expand: single, when: "failover_test_required == true"}
+
+  - id: RULE-CSW-HA
+    title: 核心交换机冗余
+    origin: core-v0.1
+    priority: P0
+    source_condition: csw_redundancy != none → HA-CSW-001；failover_test_required 再生成 002
+    when: "csw_redundancy != 'none'"
+    na_reason: 核心交换机为单机（csw_redundancy=none），HA-CSW-* 不适用
+    checks:
+      - {id: HA-CSW-001, expand: single}
+      - {id: HA-CSW-002, expand: single, when: "failover_test_required == true"}
+
+  - id: RULE-DSW-HA
+    title: 汇聚交换机冗余
+    origin: core-v0.1
+    priority: P1
+    source_condition: dsw_redundancy != none → HA-DSW-001/002
+    when: "dsw_redundancy != 'none'"
+    na_reason: 无汇聚交换机或单机部署，HA-DSW-* 不适用
+    checks:
+      - {id: HA-DSW-001, expand: single}
+      - {id: HA-DSW-002, expand: single, when: "failover_test_required == true"}
+
+  - id: RULE-INTSW-HA
+    title: 互联网出口交换机冗余
+    origin: core-v0.1
+    priority: P1
+    source_condition: intsw_redundancy != none → HA-INTSW-001/002
+    when: "intsw_redundancy != 'none'"
+    na_reason: 无互联网出口交换机或单机部署，HA-INTSW-* 不适用
+    checks:
+      - {id: HA-INTSW-001, expand: single}
+      - {id: HA-INTSW-002, expand: single, when: "failover_test_required == true"}
+
+  - id: RULE-LINK-FO
+    title: 关键链路故障切换
+    origin: extended
+    priority: P1
+    source_condition: redundant_link = true → HA-LINK-001
+    when: "redundant_link == true"
+    na_reason: 拓扑无关键冗余链路
+    checks:
+      - {id: HA-LINK-001, expand: wan_link}
+
+  # ============ WAN / 割接 ============
+  - id: RULE-WAN
+    title: WAN 线路可用性与测速
+    origin: core-v0.1
+    priority: P1
+    source_condition: wan_count >= 1 → CUTOVER-003，按 WAN 线路实例化
+    when: "wan_count >= 1"
+    na_reason: 站点无 WAN 线路
+    checks:
+      - {id: CUTOVER-003, expand: wan_link}
+
+  - id: RULE-MULTIWAN
+    title: 多 WAN 切换
+    origin: core-v0.1
+    priority: P0
+    source_condition: has_sdwan=true AND wan_count>=2 → SDWAN-001
+    when: "has_sdwan == true and wan_count >= 2"
+    na_reason: 未启用 SD-WAN 或 WAN 线路少于 2 条，不做多 WAN 切换
+    checks:
+      - {id: SDWAN-001, expand: single}
+
+  - id: RULE-CUTOVER-PEOPLE
+    title: 割接人员安排
+    origin: extended
+    priority: P2
+    source_condition: cutover_required = true → CUTOVER-001
+    when: "cutover_required == true"
+    na_reason: 非割接类项目，无需割接人员确认
+    checks:
+      - {id: CUTOVER-001, expand: single}
+
+  - id: RULE-CUTOVER-MATERIAL
+    title: 割接物料检查
+    origin: extended
+    priority: P2
+    source_condition: cutover_required = true → CUTOVER-002
+    when: "cutover_required == true"
+    na_reason: 非割接类项目
+    checks:
+      - {id: CUTOVER-002, expand: single}
+
+  - id: RULE-BACKUP-FW
+    title: 出口防火墙配置备份
+    origin: extended
+    priority: P1
+    source_condition: has_firewall=true AND migration=true → CUTOVER-004
+    when: "has_firewall == true and migration == true"
+    na_reason: 无防火墙或不涉及割接迁移，无需防火墙配置备份
+    checks:
+      - {id: CUTOVER-004, expand: single}
+
+  - id: RULE-BACKUP-INTSW
+    title: 互联网出口交换机配置备份
+    origin: extended
+    priority: P1
+    source_condition: has_intsw=true AND migration=true → CUTOVER-005
+    when: "has_intsw == true and migration == true"
+    na_reason: 无互联网出口交换机或不涉及割接迁移
+    checks:
+      - {id: CUTOVER-005, expand: single}
+
+  - id: RULE-BACKUP-CSW
+    title: 核心交换机配置备份
+    origin: extended
+    priority: P1
+    source_condition: device_count>0 AND migration=true → CUTOVER-006
+    when: "device_count > 0 and migration == true"
+    na_reason: 不涉及割接迁移，无需配置备份
+    checks:
+      - {id: CUTOVER-006, expand: role}
+
+  # ============ 无线 ============
+  - id: RULE-WLAN-SSID
+    title: SSID 连通性与入网
+    origin: core-v0.1
+    priority: P0
+    source_condition: has_wlan=true AND ssid_count>0 → WLAN-001，areas × ssids 笛卡尔积
+    when: "has_wlan == true and ssid_count > 0"
+    na_reason: 站点无无线或无 SSID，WLAN-001 不适用
+    checks:
+      - {id: WLAN-001, expand: area_ssid}
+
+  - id: RULE-WLAN-RSSI
+    title: RSSI 信号检查
+    origin: core-v0.1
+    priority: P1
+    source_condition: has_wlan=true AND rssi_test_required=true → WLAN-002，按区域实例化
+    when: "has_wlan == true and rssi_test_required == true"
+    na_reason: 未要求 RSSI 测试
+    checks:
+      - {id: WLAN-002, expand: area}
+
+  - id: RULE-WLAN-ROAM
+    title: 无线漫游与时延
+    origin: core-v0.1
+    priority: P1
+    source_condition: has_wlan=true AND roaming_required=true → WLAN-003，按漫游路径实例化
+    when: "has_wlan == true and roaming_required == true"
+    na_reason: 未要求漫游测试
+    checks:
+      - {id: WLAN-003, expand: roam_path}
+
+  - id: RULE-HEATMAP
+    title: 无线热力图
+    origin: core-v0.1
+    priority: P2
+    source_condition: has_wlan=true AND heatmap_required=true → WLAN-004，按楼层/区域
+    when: "has_wlan == true and heatmap_required == true"
+    na_reason: 未要求热力图报告
+    checks:
+      - {id: WLAN-004, expand: floor}
+
+  # ============ SD-WAN / VPN ============
+  - id: RULE-SDWAN
+    title: Hub/Spoke 隧道连通性
+    origin: core-v0.1
+    priority: P0
+    source_condition: has_sdwan=true → SDWAN-002，按 tunnel peers 实例化
+    when: "has_sdwan == true"
+    na_reason: 未启用 SD-WAN
+    checks:
+      - {id: SDWAN-002, expand: tunnel_peer}
+
+  - id: RULE-SLA
+    title: SLA 与路径策略
+    origin: extended
+    priority: P1
+    source_condition: sla_policy_required=true → SDWAN-003
+    when: "sla_policy_required == true"
+    na_reason: 未要求 SLA 选路验证
+    checks:
+      - {id: SDWAN-003, expand: single}
+
+  - id: RULE-SPOKE
+    title: Spoke 互访
+    origin: core-v0.1
+    priority: P1
+    source_condition: spoke_count>=2 AND spoke_interconnect_required=true → SDWAN-004
+    when: "has_sdwan == true and spoke_count >= 2 and spoke_interconnect_required == true"
+    na_reason: Spoke 数量少于 2 或无互访要求，SDWAN-004 不适用
+    checks:
+      - {id: SDWAN-004, expand: spoke_pair}
+
+  # ============ DNS ============
+  - id: RULE-DNS
+    title: DNS 验收链路
+    origin: core-v0.1
+    priority: P0
+    source_condition: dns_test_required=true → DNS-001~007，按 dns_servers/domain/path 实例化
+    when: "dns_test_required == true"
+    na_reason: 未要求 DNS 验收
+    checks:
+      - {id: DNS-001, expand: single}
+      - {id: DNS-002, expand: single}
+      - {id: DNS-003, expand: dns_server}
+      - {id: DNS-004, expand: single}
+      - {id: DNS-005, expand: single, when: "path_validation_required == true"}
+      - {id: DNS-006, expand: single, when: "geoip_required == true"}
+      - {id: DNS-007, expand: single}
+
+  # ============ 接入控制 ============
+  - id: RULE-DOT1X
+    title: 有线 802.1X
+    origin: core-v0.1
+    priority: P1
+    source_condition: wired_dot1x=true → ACCESS-001
+    when: "wired_dot1x == true"
+    na_reason: 未启用有线 802.1X
+    checks:
+      - {id: ACCESS-001, expand: port}
+
+  - id: RULE-GUEST
+    title: Guest 网络隔离
+    origin: core-v0.1
+    priority: P0
+    source_condition: guest_network=true → ACCESS-002，按 Guest SSID/VLAN
+    when: "guest_network == true"
+    na_reason: 无 Guest 网络
+    checks:
+      - {id: ACCESS-002, expand: guest_ssid}
+
+  - id: RULE-EGRESS
+    title: 特殊出口 / SNAT 策略
+    origin: core-v0.1
+    priority: P1
+    source_condition: special_egress_policy=true → ACCESS-003，按 source/destination/policy
+    when: "special_egress_policy == true"
+    na_reason: 无特殊 SNAT/出海策略
+    checks:
+      - {id: ACCESS-003, expand: policy}
+
+  # ============ 业务流 ============
+  - id: RULE-INTERNET
+    title: 基础互联网访问
+    origin: extended
+    priority: P0
+    source_condition: internet_access_required=true → BIZ-001
+    when: "internet_access_required == true"
+    na_reason: 未要求公网访问验证
+    checks:
+      - {id: BIZ-001, expand: single}
+
+  - id: RULE-CRIT-APP
+    title: 关键业务访问
+    origin: extended
+    priority: P1
+    source_condition: critical_applications 非空 → BIZ-002，按应用实例化
+    when: "critical_app_count > 0"
+    na_reason: 画像未登记关键业务应用
+    checks:
+      - {id: BIZ-002, expand: app}
+
+  - id: RULE-BIZ-FLOW
+    title: 参数化业务流
+    origin: core-v0.1
+    priority: P0
+    source_condition: business_flow_count>0 → BIZ-003/004，每条 business_flow 生成一个 BIZ-004
+    when: "business_flow_count > 0"
+    na_reason: 画像未定义任何业务流
+    checks:
+      - {id: BIZ-003, expand: single}
+      - {id: BIZ-004, expand: flow}
+
+  - id: RULE-RATE
+    title: 带宽 / 限速策略
+    origin: core-v0.1
+    priority: P1
+    source_condition: rate_limit_required=true → BIZ-005，按限速策略/流量对
+    when: "rate_limit_required == true"
+    na_reason: 未要求限速验证
+    checks:
+      - {id: BIZ-005, expand: rate_policy}
+
+  - id: RULE-REMOTE-ACCESS
+    title: 远程接入 / 零信任映射
+    origin: extended
+    priority: P2
+    source_condition: remote_access_mapping_required=true → BIZ-006（远程接入 / 零信任映射）
+    when: "remote_access_mapping_required == true"
+    na_reason: 无远程接入映射验证需求
+    checks:
+      - {id: BIZ-006, expand: single}
