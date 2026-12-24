@@ -29,9 +29,10 @@ dev = ["pytest>=7.0"]
 netaccept = "netaccept.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/your-org/netaccept"
-Documentation = "https://github.com/your-org/netaccept#readme"
-Issues = "https://github.com/your-org/netaccept/issues"
+Homepage = "https://github.com/erictonger/NetAccept"
+Documentation = "https://github.com/erictonger/NetAccept#readme"
+Repository = "https://github.com/erictonger/NetAccept.git"
+Issues = "https://github.com/erictonger/NetAccept/issues"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
